@@ -16,7 +16,7 @@ button{margin-top:.9rem;width:100%;font:inherit;font-weight:600;padding:.65rem;b
 <button>Entrer · Open</button><div id="etat" role="alert"></div></form>
 <script>
 (()=>{const IT=600000,etat=document.getElementById("etat");let D=null,vu="";
-const charger=()=>D=D||fetch("maquette.bin",{cache:"no-cache"}).then(async r=>{if(!r.ok)throw 0;const n=+r.headers.get("content-length")||19961314,L=r.body.getReader(),M=[];let t=0;
+const charger=()=>D=D||fetch("maquette.bin",{cache:"no-cache"}).then(async r=>{if(!r.ok)throw 0;const n=+r.headers.get("content-length")||19949597,L=r.body.getReader(),M=[];let t=0;
 for(;;){const{done,value}=await L.read();if(done)break;M.push(value);t+=value.length;vu=Math.min(99,Math.round(100*t/n))+" %";if(etat.dataset.attente)etat.textContent="Chargement… "+vu}
 return new Blob(M).arrayBuffer()}).catch(()=>{D=null;throw new Error("reseau")});
 charger().catch(()=>{});
