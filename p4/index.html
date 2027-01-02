@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>Maison en 3D</title>
+<meta property="og:type" content="website"><meta property="og:title" content="La maison en 3D">
+<meta property="og:description" content="Maquette interactive. Accès par mot de passe.">
+<meta property="og:image" content="https://armongn.github.io/maison-hallebarde/apercu.jpg">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:17px/1.5 "Segoe UI",system-ui,sans-serif;background:#F7F2EC;color:#2B2522}
+form{background:#fff;padding:2rem 2.2rem;border-radius:12px;box-shadow:0 10px 30px rgba(43,37,34,.12);max-width:360px;width:84%}
+h1{font:700 1.5rem Georgia,serif;color:#7A3B2E;margin:0 0 .3rem}p{color:#6E655F;margin:0 0 1.1rem;font-size:.95rem}
+input{width:100%;box-sizing:border-box;font:inherit;padding:.65rem .7rem;border:1px solid #D9CFC3;border-radius:8px}
+button{margin-top:.9rem;width:100%;font:inherit;font-weight:600;padding:.65rem;border:0;border-radius:8px;background:#7A3B2E;color:#fff;cursor:pointer}
+#etat{color:#7A3B2E;font-size:.9rem;min-height:1.3em;margin:.6rem 0 0}.v{position:absolute;left:-9999px}</style></head>
+<body data-protege="1"><form id="f"><h1>La maison en 3D</h1><p>Saisissez le mot de passe · <i>Enter the password</i></p>
+<label class="v" for="u">Identifiant</label><input class="v" id="u" name="username" type="text" value="maquette-maison" autocomplete="username" readonly tabindex="-1">
+<label class="v" for="m">Mot de passe</label><input id="m" name="password" type="password" autocomplete="current-password" autofocus required>
+<button>Entrer · Open</button><div id="etat" role="alert"></div></form>
+<script>
+(()=>{const IT=600000,etat=document.getElementById("etat");let D=null,vu="";
+const charger=()=>D=D||fetch("maquette.bin",{cache:"no-cache"}).then(async r=>{if(!r.ok)throw 0;const n=+r.headers.get("content-length")||14030648,L=r.body.getReader(),M=[];let t=0;
+for(;;){const{done,value}=await L.read();if(done)break;M.push(value);t+=value.length;vu=Math.min(99,Math.round(100*t/n))+" %";if(etat.dataset.attente)etat.textContent="Chargement… "+vu}
+return new Blob(M).arrayBuffer()}).catch(()=>{D=null;throw new Error("reseau")});
+charger().catch(()=>{});
+async function ouvrir(mdp){const d=new Uint8Array(await charger());etat.textContent="Ouverture…";
+const k0=await crypto.subtle.importKey("raw",new TextEncoder().encode(mdp),"PBKDF2",false,["deriveKey"]);
+const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:d.slice(0,16),iterations:IT,hash:"SHA-256"},k0,{name:"AES-GCM",length:256},false,["decrypt"]);
+const z=await crypto.subtle.decrypt({name:"AES-GCM",iv:d.slice(16,28)},k,d.slice(28));
+return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).text()}
+document.getElementById("f").addEventListener("submit",async e=>{e.preventDefault();etat.dataset.attente="1";etat.textContent="Chargement… "+vu;
+try{const p=document.getElementById("m").value,h=await ouvrir(p);
+try{if(window.PasswordCredential)await Promise.race([navigator.credentials.store(new PasswordCredential({id:"maquette-maison",password:p})),new Promise(r=>setTimeout(r,800))])}catch(x){}
+document.open();document.write(h);document.close()}
+catch(x){delete etat.dataset.attente;etat.textContent=x.message==="reseau"?"Chargement impossible, vérifiez la connexion.":typeof DecompressionStream=="undefined"?"Ce navigateur est trop ancien.":"Mot de passe incorrect · Wrong password"}})})();
+</script></body></html>
